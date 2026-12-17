@@ -1,4 +1,6 @@
-# Weather8020
+<p align="center"><img src="logo-preview.png" width="128" alt="Weather8020 logo"></p>
+
+<h1 align="center">Weather8020</h1>
 
 Weather for the Commodore Callback 8020 (Sailfish OS, 480×640, D-pad). QML + PyOtherSide.
 
