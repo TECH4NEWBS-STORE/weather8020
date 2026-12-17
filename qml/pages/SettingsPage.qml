@@ -144,6 +144,9 @@ Page {
                 color: Theme.secondaryColor
                 text: qsTr("Weather8020 %1 · made for the Commodore Callback 8020").arg(Store.version)
                       + "\n\n" + qsTr("Weather screen: Up/Down move between sections · Left/Right move along the hours and days, or switch the daily tabs · OK opens details · * and # previous / next place · 5 refresh · 3 places · 1 top · 0 or Options menu")
+                      + "\n\n" + qsTr("Places saved in: %1 · backup copy: %2")
+                            .arg((Store.storage.dirs || []).join(", ") || "?")
+                            .arg(Store.backupOn ? qsTr("on") : qsTr("off"))
                       + "\n\n" + qsTr("Forecasts and air quality: Open-Meteo.com (CC BY 4.0). Warnings: MeteoAlarm (Europe) and the US National Weather Service. Place names: OpenStreetMap Nominatim.")
             }
         }

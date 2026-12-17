@@ -6,7 +6,7 @@ if [ -z "$IN_BUILD" ]; then
   podman image exists weather8020-build || podman build -t weather8020-build -f Containerfile .
   exec podman run --rm -e IN_BUILD=1 -v "$PWD":/src:Z weather8020-build sh /src/build.sh
 fi
-V=0.1.0
+V=0.1.1
 W=/tmp/rpmbuild
 rm -rf $W /tmp/harbour-weather8020-$V
 mkdir -p $W/SOURCES /tmp/harbour-weather8020-$V

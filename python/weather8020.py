@@ -25,7 +25,7 @@ except ImportError:  # allows testing outside the app
             print("send", *args)
     pyotherside = _Stub()
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 UA = "Weather8020/%s (Sailfish OS; Commodore Callback 8020)" % VERSION
 HOME = os.path.expanduser("~")
 DATA_DIR = os.environ.get("WEATHER8020_DATA") or os.path.join(HOME, ".local/share/org.weather8020/harbour-weather8020")
@@ -51,8 +51,16 @@ _loaded = False
 
 
 # ---------------------------------------------------------------- storage
+# Places and settings are written to every folder in _dirs: the app's own
+# folder and the one Qt reports for the app (normally the same). Each write is
+# flushed to disk at once, so killing the app can't lose it. The QML side also
+# keeps a copy in dconf and hands it back in init() if the files are gone.
+_dirs = [DATA_DIR]
+_storage = {"dirs": [], "source": "", "error": ""}
+
+
 def _path(name):
-    return os.path.join(DATA_DIR, name)
+    return os.path.join(_dirs[0], name)
 
 
 def _read_json(path, default):
@@ -63,14 +71,46 @@ def _read_json(path, default):
         return default
 
 
-def _write_json(path, data):
+def _write_one(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
-    with _lock:
-        text = json.dumps(data, ensure_ascii=False)
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, path)
+    try:
+        fd = os.open(os.path.dirname(path), os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    except OSError:
+        pass
+
+
+def _write_json(path, data):
+    with _lock:
+        text = json.dumps(data, ensure_ascii=False)
+    _write_one(path, text)
+
+
+def _write_data(name, data):
+    """Write a data file to every storage folder; fail only if none took it."""
+    with _lock:
+        text = json.dumps(data, ensure_ascii=False)
+    err = None
+    ok = 0
+    for d in _dirs:
+        try:
+            _write_one(os.path.join(d, name), text)
+            ok += 1
+        except OSError as e:
+            err = e
+            pyotherside.send("log", "cannot save %s in %s: %s" % (name, d, e))
+    if not ok and err is not None:
+        _storage["error"] = str(err)
+        raise err
 
 
 def _cache_file(loc_id):
@@ -78,24 +118,61 @@ def _cache_file(loc_id):
     return os.path.join(CACHE_DIR, "forecast-" + safe + ".json")
 
 
-def _load():
+def _mtime(path):
+    try:
+        return os.path.getmtime(path)
+    except OSError:
+        return 0
+
+
+def _load(extra_dirs=None, backup=None):
+    """Read places/settings from the newest copy: any storage folder or the backup."""
     global _loaded, _locations
     if _loaded:
         return
-    s = _read_json(_path("settings.json"), {})
+    for d in extra_dirs or []:
+        if d and os.path.abspath(d) not in [os.path.abspath(x) for x in _dirs]:
+            _dirs.append(d)
+    best, best_t, src = None, -1, ""
+    for d in _dirs:
+        locs = _read_json(os.path.join(d, "locations.json"), None)
+        if isinstance(locs, list):
+            t = _mtime(os.path.join(d, "locations.json"))
+            if (len(locs) > 0, t) > (best is not None and len(best[0]) > 0, best_t):
+                best = (locs, _read_json(os.path.join(d, "settings.json"), {}))
+                best_t, src = t, d
+    restore = False
+    if isinstance(backup, dict) and isinstance(backup.get("locations"), list):
+        bt = float(backup.get("saved") or 0)
+        have = best is not None and len(best[0]) > 0
+        if backup["locations"] and (not have or bt > best_t + 2):
+            best = (backup["locations"], backup.get("settings") or {})
+            src, restore = "backup", True
+    if best is None:
+        best = ([], _read_json(_path("settings.json"), {}))
+    s = best[1] if isinstance(best[1], dict) else {}
     for k in DEFAULT_SETTINGS:
         if k in s:
             _settings[k] = s[k]
-    _locations = _read_json(_path("locations.json"), [])
+    _locations = best[0]
+    _storage["dirs"] = list(_dirs)
+    _storage["source"] = src
     _loaded = True
+    if restore or (src and len(_dirs) > 1):
+        # put the copy we used back in every folder, so they all agree again
+        try:
+            _save_locations()
+            _save_settings()
+        except OSError:
+            pass
 
 
 def _save_settings():
-    _write_json(_path("settings.json"), _settings)
+    _write_data("settings.json", _settings)
 
 
 def _save_locations():
-    _write_json(_path("locations.json"), _locations)
+    _write_data("locations.json", _locations)
 
 
 # ---------------------------------------------------------------- network
@@ -543,14 +620,15 @@ def set_setting(name, value):
     return _settings
 
 
-def init():
-    _load()
+def init(extra_dirs=None, backup=None):
+    _load(extra_dirs, backup)
     caches = {}
     for l in _locations:
         c = cached(l["id"])
         if c:
             caches[l["id"]] = c
-    return {"settings": _settings, "locations": _locations, "cache": caches, "version": VERSION}
+    return {"settings": _settings, "locations": _locations, "cache": caches, "version": VERSION,
+            "storage": _storage}
 
 
 # ---------------------------------------------------------------- dispatcher

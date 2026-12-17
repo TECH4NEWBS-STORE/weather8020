@@ -30,6 +30,21 @@ Item {
 
     Loader { id: bridge; source: "PyBridge.qml" }
     Loader { id: gpsLoader; source: "Gps.qml" }
+    Loader { id: backupLoader; source: "Backup.qml" }
+    Loader { id: pathsLoader; source: "Paths.qml" }
+    property var storage: ({})
+    readonly property bool backupOn: backupLoader.status === Loader.Ready
+
+    // Copy of places + settings in dconf (see Backup.qml).
+    function _readBackup() {
+        if (backupLoader.status !== Loader.Ready) return null
+        try { var v = backupLoader.item.value; return v ? JSON.parse(v) : null } catch (e) { return null }
+    }
+    function _saveBackup() {
+        if (backupLoader.status !== Loader.Ready || !_initDone) return
+        backupLoader.item.value = JSON.stringify({ saved: Date.now() / 1000, locations: locations, settings: settings })
+    }
+    property bool _initDone: false
     function _py() { return bridge.status === Loader.Ready ? bridge.item : null }
 
     Timer {
@@ -58,19 +73,26 @@ Item {
 
     function _ready() {
         ready = true
-        call("init", [], function (r) {
+        var dirs = []
+        if (pathsLoader.status === Loader.Ready && pathsLoader.item.data) dirs.push(pathsLoader.item.data)
+        call("init", [dirs, _readBackup()], function (r) {
             var s = _clone(settings)
             for (var k in r.settings) s[k] = r.settings[k]
             settings = s
-            Util.clock = s.clock || "auto"
             locations = r.locations
             cache = r.cache
             version = r.version
+            storage = r.storage || {}
+            console.log("weather8020: storage " + JSON.stringify(storage))
+            _initDone = true
+            _saveBackup()
             if (!locationById(currentId) && locations.length > 0) currentId = locations[0].id
             dataUpdated()
             refreshIfStale()
         })
     }
+    onLocationsChanged: _saveBackup()
+    onSettingsChanged: _saveBackup()
     function _pyError(tb) { console.log("python error: " + tb) }
 
     // ----- locations -----
@@ -101,8 +123,9 @@ Item {
     }
     function addPlace(place, cb) {
         call("add_location", [place], function (locs) {
-            locations = locs
             currentId = place.id
+            var s = _clone(settings); s.current = place.id; settings = s
+            locations = locs
             error = ""
             dataUpdated()
             refresh(true)
@@ -168,7 +191,7 @@ Item {
             var old = locationById("gps")
             if (old && Math.abs(old.lat - lat) < 0.01 && Math.abs(old.lon - lon) < 0.01) {
                 // hardly moved: keep the name, just fetch the weather
-                if (currentId !== "gps") currentId = "gps"
+                if (currentId !== "gps") { currentId = "gps"; setSetting("current", "gps") }
                 _forceForecast(old)
                 return
             }
@@ -198,7 +221,6 @@ Item {
     // ----- settings -----
     function setSetting(name, value) {
         var s = _clone(settings); s[name] = value; settings = s
-        if (name === "clock") Util.clock = value
         call("set_setting", [name, value], function () {
             if (["tempUnit", "windUnit", "precipUnit", "aqi", "alerts"].indexOf(name) >= 0) refresh(true)
         }, function () {})
