@@ -145,7 +145,7 @@ Page {
 
         CompactHeader {
             id: header
-            title: Store.current ? Store.current.name : "Weather8020"
+            title: Store.current ? Store.current.name : "Weather"
             description: Store.problem ? Store.problem
                          : Store.locating ? qsTr("Finding your position…")
                          : Store.loading ? qsTr("Updating…")

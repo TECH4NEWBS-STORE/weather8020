@@ -12,6 +12,8 @@ Weather for the Commodore Callback 8020 (Sailfish OS, 480×640, D-pad). QML + Py
 </p>
 
 ## Install
+On the phone the app is called **Weather**; the package is `harbour-weather8020`.
+
 Download the `.noarch.rpm` from [Releases](https://github.com/TECH4NEWBS-STORE/weather8020/releases), copy it to the phone and open it, or run `pkcon install-local harbour-weather8020-*.noarch.rpm` (developer mode).
 
 - Current conditions, next 24 hours, 10-day forecast with a high/low graph

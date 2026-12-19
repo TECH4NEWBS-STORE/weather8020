@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 X-Nemo-Application-Type=silica-qt5
-Name=Weather8020
+Name=Weather
 Comment=Weather for keypad phones
 Icon=harbour-weather8020
 Exec=/usr/bin/sailfish-qml harbour-weather8020

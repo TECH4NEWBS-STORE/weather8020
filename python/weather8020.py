@@ -25,7 +25,7 @@ except ImportError:  # allows testing outside the app
             print("send", *args)
     pyotherside = _Stub()
 
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 UA = "Weather8020/%s (Sailfish OS; Commodore Callback 8020)" % VERSION
 HOME = os.path.expanduser("~")
 DATA_DIR = os.environ.get("WEATHER8020_DATA") or os.path.join(HOME, ".local/share/org.weather8020/harbour-weather8020")

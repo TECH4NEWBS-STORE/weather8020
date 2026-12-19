@@ -7,7 +7,7 @@ Item {
 
     property bool ready: false
     property string problem: bridge.status === Loader.Error
-        ? qsTr("Weather8020 needs PyOtherSide. Install it with: devel-su pkcon install pyotherside-qml-plugin-python3-qt5")
+        ? qsTr("Weather needs PyOtherSide. Install it with: devel-su pkcon install pyotherside-qml-plugin-python3-qt5")
         : ""
     property string version: ""
     property var settings: ({ tempUnit: "celsius", windUnit: "kmh", precipUnit: "mm", aqi: "auto",

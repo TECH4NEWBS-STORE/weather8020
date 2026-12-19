@@ -1,6 +1,6 @@
 Name:       harbour-weather8020
 Summary:    Weather for keypad Sailfish phones (Commodore Callback 8020)
-Version:    0.1.1
+Version:    0.1.2
 Release:    1
 License:    MIT
 BuildArch:  noarch
@@ -45,6 +45,9 @@ done
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Sat Dec 19 2026 Weather8020 - 0.1.2-1
+- Shorter name on the phone: "Weather" in the launcher, on the cover and in the app
+
 * Thu Dec 17 2026 Weather8020 - 0.1.1-1
 - Fix saved places and the shown place being forgotten when the app restarts
 - Saves are flushed to disk at once and also kept as a backup copy in dconf

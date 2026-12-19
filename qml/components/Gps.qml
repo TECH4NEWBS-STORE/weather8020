@@ -40,7 +40,7 @@ Item {
         onSourceErrorChanged: {
             if (gps._ok && sourceError !== PositionSource.NoError)
                 gps._done(false, sourceError === PositionSource.AccessError
-                          ? qsTr("Location is switched off or not allowed for Weather8020")
+                          ? qsTr("Location is switched off or not allowed for Weather")
                           : qsTr("Could not get your position"))
         }
     }

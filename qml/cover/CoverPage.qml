@@ -17,7 +17,7 @@ CoverBackground {
         spacing: 0
         Label {
             width: parent.width
-            text: Store.current ? Store.current.name : "Weather8020"
+            text: Store.current ? Store.current.name : "Weather"
             color: Theme.highlightColor
             font.pixelSize: Theme.fontSizeSmall
             truncationMode: TruncationMode.Fade
